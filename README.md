@@ -64,6 +64,7 @@ proyectoPython/
 | Documento | Contenido |
 |-----------|-----------|
 | [`documento.md`](documento.md) | Misión, visión, objetivos, alcance y límites |
+| [`reglas.md`](reglas.md) | Catálogo de reglas de negocio (regla → dónde → excepción → test) |
 | [`usuario.md`](usuario.md) | Historias de usuario (con el test que verifica cada criterio) |
 | [`casos.md`](casos.md) | Casos de uso (flujos paso a paso, descripción textual) |
 | [`casos-uml.md`](casos-uml.md) | Diagrama de casos de uso (UML, Mermaid) |

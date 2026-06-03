@@ -18,7 +18,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS_DIR = Path(__file__).resolve().parent
-DOCS = ["usuario.md", "casos.md"]
+DOCS = ["usuario.md", "casos.md", "reglas.md"]
 
 _REF = re.compile(r"test_[a-z0-9_]+")
 

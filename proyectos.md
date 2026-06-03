@@ -6,13 +6,14 @@
 
 1. Visión general
 2. Documento del proyecto: misión, visión, objetivos y alcance
-3. Historias de usuario
-4. Casos de uso (descripción textual)
-5. Diagrama de casos de uso (UML)
-6. Diagramas de clases (UML)
-7. Diagramas de estado (UML)
-8. Diagramas de secuencia (UML)
-9. Apéndice — Guía para agentes (CLAUDE.md)
+3. Reglas de negocio
+4. Historias de usuario
+5. Casos de uso (descripción textual)
+6. Diagrama de casos de uso (UML)
+7. Diagramas de clases (UML)
+8. Diagramas de estado (UML)
+9. Diagramas de secuencia (UML)
+10. Apéndice — Guía para agentes (CLAUDE.md)
 
 
 ---
@@ -23,40 +24,123 @@
 
 ## Reservas de Hotel — versión Python
 
-Conversión a Python del proyecto educativo de POO en Java (`../src`). Modela el
-dominio de reservas de hotel mostrando herencia, asociación, agregación,
-composición y cardinalidad.
+Modelo de dominio **educativo** de reservas de hotel, conversión a Python de un proyecto
+de POO escrito originalmente en Java. Muestra de forma explícita los tipos de relación
+entre objetos —herencia, asociación, agregación, composición, clase asociativa y
+cardinalidad— usando mecanismos del lenguaje (properties, `ABC`, enums, `__eq__`/`__hash__`,
+sincronización bidireccional), sin frameworks ni dependencias externas.
+
+> El proyecto Java original se referencia como `../src`, pero no está incluido en este
+> checkout. La intención del repositorio es **pedagógica**: por eso la validación, las
+> relaciones y la inmutabilidad se escriben "a mano" en lugar de usar dataclasses/ORM.
 
 ### Requisitos
 
-Python 3.8+ (sólo biblioteca estándar: `enum`, `abc`, `re`, `datetime`, `decimal`).
-No hay dependencias externas.
+Python **3.8+**. Sólo **biblioteca estándar** (`enum`, `abc`, `re`, `datetime`, `decimal`).
+Sin dependencias de runtime.
 
 ### Ejecutar
 
 ```bash
-cd proyectoPython
-python main.py
+python main.py        # arma un grafo de objetos de ejemplo y lo imprime
 ```
 
-### Estructura
+### Pruebas y lint
+
+```bash
+python -m pytest                                   # suite completa (config en pyproject.toml)
+python -m pytest tests/test_reserva.py             # un archivo
+python -m pytest tests/test_reserva.py::test_igualdad_ignora_el_precio   # un solo test
+python -m pytest -k solap                          # por palabra clave
+python -m ruff check .                             # lint
+```
+
+La suite incluye un test (`tests/test_sincronia_docs.py`) que **verifica que cada test
+citado en `usuario.md` y `casos.md` exista**, para que la documentación no se desincronice
+del código. (`mypy` no está instalado en el entorno; los type hints son para IDE/legibilidad.)
+
+### Estructura del proyecto
 
 ```
 proyectoPython/
-├── main.py              # arma el grafo de objetos de ejemplo y lo imprime
-└── entidades/
-    ├── persona.py       # superclase abstracta de Cliente y Empleado
-    ├── cliente.py       # Persona; pasaporte (1-1 unidir), reservas (1-N bidir)
-    ├── empleado.py      # Persona; cargo, legajo (1-1 bidir)
-    ├── pasaporte.py     # inmutable, valida formato XX-123456
-    ├── legajo.py        # 1-1 bidireccional con Empleado
-    ├── reserva.py       # clase asociativa N-N (Cliente ↔ Habitacion) con datos propios
-    ├── ciudad.py        # contiene hoteles (agregación, 1-N bidir)
-    ├── hotel.py         # habitaciones (composición), empleados (1-N unidir)
-    ├── habitacion.py    # se crea vía Hotel.crear_habitacion
-    ├── cargos.py        # enum: Gerente, Administrativo, Conserje
-    └── obra_social.py   # enum: OSDE, PAMI, SANCOR
+├── main.py                 # script de demostración (grafo de objetos)
+├── pyproject.toml          # metadata + config de pytest y ruff
+├── conftest.py             # hace importable `entidades` desde tests/
+├── entidades/              # modelo de dominio (un módulo por clase)
+│   ├── persona.py          # superclase abstracta (ABC) de Cliente y Empleado
+│   ├── cliente.py          # Persona; pasaporte (0..1 unidir), reservas (1-N bidir)
+│   ├── empleado.py         # Persona; cargo, legajo (1-1 bidir)
+│   ├── pasaporte.py        # inmutable, valida formato XX-123456
+│   ├── legajo.py           # 1-1 bidireccional con Empleado
+│   ├── reserva.py          # clase asociativa N-N (Cliente ↔ Habitacion), sin doble booking
+│   ├── ciudad.py           # contiene hoteles (agregación, 1-N bidir)
+│   ├── hotel.py            # habitaciones (composición), empleados (1-N unidir)
+│   ├── habitacion.py       # se crea vía Hotel.crear_habitacion (número único)
+│   ├── cargos.py           # enum: Gerente, Administrativo, Conserje
+│   ├── obra_social.py      # enum: OSDE, PAMI, SANCOR
+│   ├── errores.py          # excepciones de dominio (DominioError y subclases)
+│   └── _validacion.py      # helper de validación compartido (exigir_texto)
+└── tests/                  # pytest: herencia, validaciones, relaciones, reserva, integración, sincronía
 ```
+
+### Documentación
+
+| Documento | Contenido |
+|-----------|-----------|
+| [`documento.md`](documento.md) | Misión, visión, objetivos, alcance y límites |
+| [`reglas.md`](reglas.md) | Catálogo de reglas de negocio (regla → dónde → excepción → test) |
+| [`usuario.md`](usuario.md) | Historias de usuario (con el test que verifica cada criterio) |
+| [`casos.md`](casos.md) | Casos de uso (flujos paso a paso, descripción textual) |
+| [`casos-uml.md`](casos-uml.md) | Diagrama de casos de uso (UML, Mermaid) |
+| [`diagramas.md`](diagramas.md) | Diagramas de clases (UML, Mermaid) |
+| [`estado.md`](estado.md) | Diagramas de estado (UML, Mermaid) |
+| [`secuencia.md`](secuencia.md) | Diagramas de secuencia (UML, Mermaid) |
+| [`proyectos.md`](proyectos.md) | Documento maestro: toda la documentación integrada |
+| [`CLAUDE.md`](CLAUDE.md) | Guía para agentes de IA que trabajen en el repo |
+
+### Modelo de dominio (relaciones)
+
+- **Herencia:** `Persona` (abstracta) → `Cliente`, `Empleado`.
+- **Agregación 1-N bidireccional:** `Ciudad` ↔ `Hotel` (un hotel puede mudarse de ciudad).
+- **Composición 1-N bidireccional:** `Hotel` ↔ `Habitacion`.
+- **1-1 bidireccional:** `Empleado` ↔ `Legajo`.
+- **0..1 unidireccional:** `Cliente` → `Pasaporte`.
+- **1-N unidireccional:** `Hotel` → `Empleado`.
+- **Clase asociativa N-N:** `Reserva` entre `Cliente` y `Habitacion` (fechas, precio).
+
+Detalle visual en [`diagramas.md`](diagramas.md).
+
+### Reglas de dominio (validaciones)
+
+El modelo rechaza estados inválidos lanzando una **excepción de dominio** (todas heredan de
+`ValueError`, ver más abajo):
+
+| Regla | Dónde | Excepción |
+|-------|-------|-----------|
+| Nombre/apellido no vacíos | `Persona` | `DominioError` |
+| Obra social obligatoria | `Cliente` | `ClienteInvalido` |
+| Cargo obligatorio (constructor y setter) | `Empleado` | `EmpleadoInvalido` |
+| Número de legajo no vacío | `Legajo` | `DominioError` |
+| Formato de pasaporte `XX-123456` | `Pasaporte` | `PasaporteInvalido` |
+| `check_out` posterior a `check_in` (mínimo 1 noche) | `Reserva` | `ReservaInvalida` |
+| Precio positivo (`> 0`) | `Reserva` | `ReservaInvalida` |
+| Sin reservas solapadas en una habitación | `Reserva.asignar` | `ReservaInvalida` |
+| Número de habitación único por hotel | `Hotel.crear_habitacion` | `HotelInvalido` |
+
+### Excepciones de dominio (`errores.py`)
+
+```
+ValueError
+└── DominioError
+    ├── PasaporteInvalido
+    ├── ReservaInvalida
+    ├── HotelInvalido
+    ├── ClienteInvalido
+    └── EmpleadoInvalido
+```
+
+Como heredan de `ValueError`, el código que captura `ValueError` sigue funcionando; la
+jerarquía propia permite distinguir por tipo de regla cuando hace falta.
 
 ### Equivalencias Java → Python
 
@@ -66,53 +150,34 @@ proyectoPython/
 | `enum` | `enum.Enum` (con `__str__` → nombre) |
 | `LocalDate` / `BigDecimal` | `datetime.date` / `decimal.Decimal` |
 | `equals` / `hashCode` | `__eq__` / `__hash__` |
-| `toString` | `__str__` |
+| `toString` | `__str__` / `__repr__` |
 | `Collections.unmodifiableList` | getter que devuelve una copia (`list(...)`) |
 | getters/setters | `@property` y setters |
 
 ### Decisiones de la conversión
 
-- **Sincronización bidireccional** preservada con guarda de identidad para evitar
-  recursión infinita (`Empleado`↔`Legajo`, `Hotel`↔`Ciudad`).
-- **`Reserva` en dos fases**: se construye y luego se llama `asignar()` para
-  enlazarla al cliente y a la habitación. Su `__eq__`/`__hash__` excluye el precio.
-- **Corrección de un bug del original Java**: en `Ciudad.agregarHotel` el hotel se
-  agregaba dos veces a la lista de la ciudad (una en `agregarHotel` y otra en
-  `setCiudad`, que mutaban la misma lista). En Python la mutación ocurre en un
-  único lugar (`Hotel.ciudad`), por lo que cada hotel aparece una sola vez.
-
-### Reglas de dominio (validaciones)
-
-El modelo rechaza estados inválidos lanzando `ValueError` en el constructor o el
-método correspondiente:
-
-| Regla | Dónde | Qué exige |
-|-------|-------|-----------|
-| Persona con nombre/apellido | `Persona` | no nulos ni vacíos |
-| Cliente con obra social | `Cliente` | obligatoria |
-| Empleado con cargo | `Empleado` | obligatorio (también en el setter) |
-| Pasaporte con formato | `Pasaporte` | patrón `XX-123456` (2 mayúsculas, guion, 6 dígitos) |
-| Reserva con fechas | `Reserva` | `check_out` **posterior** a `check_in` (mínimo 1 noche) |
-| Reserva con precio | `Reserva` | precio **positivo** (`> 0`) |
-| Habitación única | `Hotel.crear_habitacion` | el número de habitación no se repite dentro del hotel |
+- **Sincronización bidireccional** con guarda de identidad para evitar recursión infinita,
+  desvinculando al socio anterior **desde ambos lados** (`Empleado`↔`Legajo`, `Hotel`↔`Ciudad`).
+- **`Reserva` en dos fases**: se construye y luego se llama `asignar()` para enlazarla al
+  cliente y a la habitación; `asignar()` rechaza el doble booking. Su `__eq__`/`__hash__`
+  excluye el precio.
+- **Excepciones de dominio unificadas**: toda violación de regla lanza una subclase de
+  `DominioError`.
+- **Corrección de un bug del original Java**: en `Ciudad.agregarHotel` el hotel se agregaba
+  dos veces a la lista de la ciudad. En Python la mutación ocurre en un único lugar
+  (el setter `Hotel.ciudad`), por lo que cada hotel aparece una sola vez.
 
 ### Calidad y estilo
 
-- **Type hints** en todas las entidades vía `from __future__ import annotations` +
-  bloques `TYPE_CHECKING`. Las anotaciones quedan como strings (PEP 563), así que
-  no se evalúan en runtime: se evitan los imports circulares y se conserva la
-  compatibilidad con Python 3.8+.
-- **`__repr__`** definido en cada entidad (`__repr__ = __str__`), para que imprimir
-  una lista de objetos (`print(cliente.reservas)`) sea legible y no muestre la
-  representación por defecto (`<... object at 0x...>`).
-- **Encapsulamiento**: `Ciudad` no expone su lista interna; `Hotel.ciudad` coordina
-  el enlace bidireccional a través de `Ciudad._vincular_hotel` /
-  `_desvincular_hotel` (métodos con intención, en vez de manipular la lista cruda).
-- **Suite de tests** (`pytest`): herencia, validaciones, relaciones y `Reserva`.
-
-  ```bash
-  python -m pytest -q
-  ```
+- **Type hints** en todas las entidades vía `from __future__ import annotations` + bloques
+  `TYPE_CHECKING`: las anotaciones quedan como strings (PEP 563), evitan imports circulares
+  y conservan compatibilidad con Python 3.8+.
+- **`__repr__`** en cada entidad (`__repr__ = __str__`) para que imprimir listas de objetos
+  sea legible.
+- **Encapsulamiento**: `Ciudad` no expone su lista interna; la pertenencia hotel-ciudad se
+  coordina en un único punto (`Hotel.ciudad` → `Ciudad._vincular_hotel`/`_desvincular_hotel`).
+- **Copias defensivas**: los getters de colecciones devuelven `list(...)` (sólo lectura).
+- **Desarrollo con TDD** y documentación verificada contra el código.
 
 
 ---
@@ -230,7 +295,84 @@ según lo ya documentado en `usuario.md` y `casos.md`):
 
 ---
 
-## 3. Historias de usuario
+## 3. Reglas de negocio
+
+<sub>Fuente: `reglas.md`</sub>
+
+## Reglas de Negocio — Reservas de Hotel
+
+> Catálogo de reglas **en sincronía con el código** de `entidades/`. Cada regla indica
+> dónde se aplica, qué excepción lanza (si corresponde) y el test que la verifica. Todas
+> las excepciones de dominio heredan de `ValueError` (ver `errores.py`). Al final se listan
+> las **no-reglas**: cosas que el modelo deliberadamente NO restringe.
+
+### 1. Datos obligatorios y formatos
+
+| ID | Regla | Dónde | Excepción | Test |
+|----|-------|-------|-----------|------|
+| RN-01 | El nombre y el apellido de una persona no pueden ser nulos ni estar vacíos | `Persona.__init__` (vía `exigir_texto`) | `DominioError` | `test_persona_nombre_invalido` |
+| RN-02 | Un cliente debe tener obra social (`ObraSocial`) | `Cliente.__init__` | `ClienteInvalido` | `test_cliente_requiere_obra_social`, `test_cliente_sin_obra_social_lanza_error_de_dominio` |
+| RN-03 | Un empleado debe tener cargo (`Cargos`), también al actualizarlo | `Empleado.__init__` y setter `cargo` | `EmpleadoInvalido` | `test_empleado_requiere_cargo`, `test_empleado_set_cargo_none_falla`, `test_empleado_sin_cargo_lanza_error_de_dominio`, `test_empleado_set_cargo_none_lanza_error_de_dominio` |
+| RN-04 | El número de legajo no puede ser nulo ni estar vacío | `Legajo.__init__` (vía `exigir_texto`) | `DominioError` | `test_legajo_numero_invalido` |
+| RN-05 | El número de pasaporte debe cumplir el formato `XX-123456` (2 mayúsculas, guion, 6 dígitos) | `Pasaporte.__init__` | `PasaporteInvalido` | `test_pasaporte_valido`, `test_pasaporte_invalido`, `test_pasaporte_invalido_lanza_error_de_dominio` |
+| RN-06 | El nombre de un hotel no puede ser nulo ni estar vacío | `Hotel.__init__` (vía `exigir_texto`) | `DominioError` | `test_hotel_nombre_invalido` |
+| RN-07 | El nombre de una ciudad no puede ser nulo ni estar vacío | `Ciudad.__init__` (vía `exigir_texto`) | `DominioError` | `test_ciudad_nombre_invalido` |
+
+### 2. Reglas de las reservas
+
+| ID | Regla | Dónde | Excepción | Test |
+|----|-------|-------|-----------|------|
+| RN-08 | Una reserva requiere cliente, habitación, check-in, check-out y precio no nulos | `Reserva.__init__` | `ReservaInvalida` | `test_reserva_requiere_campos_no_nulos` |
+| RN-09 | El check-out debe ser **posterior** al check-in (mínimo 1 noche; no se permiten 0 noches) | `Reserva.__init__` | `ReservaInvalida` | `test_reserva_checkout_antes_de_checkin_falla`, `test_reserva_checkout_igual_a_checkin_falla` |
+| RN-10 | El precio debe ser **positivo** (`> 0`) | `Reserva.__init__` | `ReservaInvalida` | `test_reserva_precio_no_positivo_falla`, `test_reserva_invalida_lanza_error_de_dominio` |
+| RN-11 | Una habitación no puede tener dos reservas con fechas **solapadas** (sin doble booking) | `Reserva.asignar` | `ReservaInvalida` | `test_reservas_solapadas_en_misma_habitacion_fallan` |
+| RN-12 | Reservas **consecutivas** (check-out de una = check-in de la otra) son válidas: el check-out es exclusivo | `Reserva._se_solapa_con` | — | `test_reservas_consecutivas_no_solapan` |
+| RN-13 | La reserva se activa en **dos fases**: recién construida no está enlazada; `asignar()` la registra en cliente y habitación | `Reserva.asignar` | — | `test_reserva_recien_creada_no_esta_enlazada`, `test_asignar_enlaza_ambos_extremos` |
+| RN-14 | Activar la misma reserva más de una vez es idempotente (no duplica) | `Reserva.asignar` | — | `test_asignar_no_duplica`, `test_reasignar_la_misma_reserva_no_se_considera_solape` |
+| RN-15 | Dos reservas con igual cliente, habitación y fechas son **iguales aunque difiera el precio** | `Reserva.__eq__` / `__hash__` | — | `test_igualdad_ignora_el_precio`, `test_reservas_distintas_por_fecha` |
+
+### 3. Relaciones e integridad
+
+| ID | Regla | Dónde | Excepción | Test |
+|----|-------|-------|-----------|------|
+| RN-16 | Un hotel no puede tener dos habitaciones con el mismo número | `Hotel.crear_habitacion` | `HotelInvalido` | `test_crear_habitacion_numero_duplicado_falla`, `test_crear_habitacion_distinto_numero_ok` |
+| RN-17 | Una habitación se crea **dentro** de un hotel y queda enlazada en ambos sentidos (composición) | `Hotel.crear_habitacion` | — | `test_crear_habitacion_la_enlaza_al_hotel` |
+| RN-18 | Agregar un hotel a una ciudad enlaza ambos extremos; agregar el mismo no lo duplica | `Ciudad.agregar_hotel` | — | `test_agregar_hotel_enlaza_ambos_extremos`, `test_agregar_hotel_no_duplica` |
+| RN-19 | Mover un hotel a otra ciudad lo quita de la anterior (agregación; un único punto de mutación) | setter `Hotel.ciudad` | — | `test_mover_hotel_de_ciudad_limpia_la_anterior` |
+| RN-20 | Agregar el mismo empleado a un hotel no lo duplica (1-N unidireccional) | `Hotel.agregar_empleado` | — | `test_agregar_empleado_no_duplica` |
+| RN-21 | Empleado y legajo se sincronizan desde **ambos** lados; reasignar desvincula al anterior sin dejar referencias colgadas | setters `Empleado.legajo` / `Legajo.empleado` | — | `test_empleado_legajo_sincroniza_ambos_lados`, `test_setear_desde_el_legajo_tambien_sincroniza`, `test_reasignar_legajo_desvincula_el_anterior`, `test_reasignar_empleado_desde_el_legajo_desvincula_el_anterior`, `test_desvincular_empleado_desde_el_legajo` |
+| RN-22 | Un cliente puede tener pasaporte o no (cardinalidad 0..1, unidireccional) | `Cliente` (`pasaporte` por defecto `None`) | — | `test_cliente_sin_pasaporte_por_defecto`, `test_cliente_con_pasaporte` |
+
+### 4. Inmutabilidad y encapsulamiento
+
+| ID | Regla | Dónde | Test |
+|----|-------|-------|------|
+| RN-23 | Los getters de colecciones devuelven **copias de solo lectura** (no se puede mutar el estado interno desde afuera) | `Ciudad.hoteles`, `Hotel.habitaciones`, `Cliente.reservas`, `Habitacion.reservas` | `test_hoteles_es_solo_lectura`, `test_habitaciones_es_solo_lectura`, `test_reservas_son_solo_lectura` |
+| RN-24 | `Pasaporte` es inmutable (solo expone su número) y `Reserva` es inmutable por convención (sin setters) | `Pasaporte`, `Reserva` | — (cubierto indirectamente) |
+
+### No-reglas (lo que el modelo NO restringe — en sincronía con el código)
+
+Para evitar suponer reglas inexistentes:
+
+- **El setter de pasaporte no valida**: el formato se controla únicamente al **construir**
+  `Pasaporte`. Asignar cualquier valor a `cliente.pasaporte` no es rechazado por el cliente.
+- **No hay cancelación ni baja**: no se pueden eliminar reservas, ni quitar habitaciones o
+  empleados de un hotel.
+- **No se puede modificar** una reserva ya creada (es inmutable por convención).
+- **No hay control de disponibilidad** por fecha más allá del solapamiento que se valida al
+  momento de `asignar()` (RN-11).
+- **No hay reglas de pago, facturación ni cupos**.
+
+---
+
+> Las reglas de validación están detalladas como flujos en [`casos.md`](casos.md) y como
+> criterios de aceptación en [`usuario.md`](usuario.md). La verificación de que estos
+> tests existen está automatizada en `tests/test_sincronia_docs.py`.
+
+
+---
+
+## 4. Historias de usuario
 
 <sub>Fuente: `usuario.md`</sub>
 
@@ -431,7 +573,7 @@ asumir capacidades inexistentes:
 
 ---
 
-## 4. Casos de uso (descripción textual)
+## 5. Casos de uso (descripción textual)
 
 <sub>Fuente: `casos.md`</sub>
 
@@ -605,7 +747,7 @@ No existen como operación en el modelo actual:
 
 ---
 
-## 5. Diagrama de casos de uso (UML)
+## 6. Diagrama de casos de uso (UML)
 
 <sub>Fuente: `casos-uml.md`</sub>
 
@@ -677,7 +819,7 @@ flowchart TB
 
 ---
 
-## 6. Diagramas de clases (UML)
+## 7. Diagramas de clases (UML)
 
 <sub>Fuente: `diagramas.md`</sub>
 
@@ -876,7 +1018,7 @@ classDiagram
 
 ---
 
-## 7. Diagramas de estado (UML)
+## 8. Diagramas de estado (UML)
 
 <sub>Fuente: `estado.md`</sub>
 
@@ -981,7 +1123,7 @@ stateDiagram-v2
 
 ---
 
-## 8. Diagramas de secuencia (UML)
+## 9. Diagramas de secuencia (UML)
 
 <sub>Fuente: `secuencia.md`</sub>
 
@@ -1107,7 +1249,7 @@ sequenceDiagram
 
 ---
 
-## 9. Apéndice — Guía para agentes (CLAUDE.md)
+## 10. Apéndice — Guía para agentes (CLAUDE.md)
 
 <sub>Fuente: `CLAUDE.md`</sub>
 
